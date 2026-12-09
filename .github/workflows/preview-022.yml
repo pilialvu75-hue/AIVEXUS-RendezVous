@@ -89,6 +89,26 @@ jobs:
           grep -F "name='com.aivexus.rendezvous.preview'" badging.txt
           grep -F "versionName='0.2.2'" badging.txt
           sha256sum *.apk > SHA256SUMS.txt
+      - name: Verify the native share contract and real FileProvider payload in a JVM Android runtime
+        working-directory: pilot/generated
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_source="$GITHUB_WORKSPACE/preview/PreviewExportShareTest.kt"
+          test -f "$test_source"
+          dest=android/app/src/test/kotlin/com/aivexus/rendezvous
+          mkdir -p "$dest"
+          cp "$test_source" "$dest/"
+          cat >> android/app/build.gradle.kts <<'GRADLE'
+
+          android { testOptions { unitTests.isIncludeAndroidResources = true } }
+          dependencies {
+              testImplementation("junit:junit:4.13.2")
+              testImplementation("org.robolectric:robolectric:4.14.1")
+          }
+          GRADLE
+          cd android
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests '*PreviewExportShareTest'
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
