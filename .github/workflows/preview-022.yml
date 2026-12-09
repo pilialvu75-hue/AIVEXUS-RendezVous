@@ -102,6 +102,9 @@ jobs:
           cat >> android/app/build.gradle.kts <<'GRADLE'
 
           android { testOptions { unitTests.isIncludeAndroidResources = true } }
+          tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+              testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+          }
           dependencies {
               testImplementation("junit:junit:4.13.2")
               testImplementation("org.robolectric:robolectric:4.14.1")
