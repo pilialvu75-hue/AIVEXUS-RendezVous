@@ -1,5 +1,6 @@
 package com.aivexus.rendezvous
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -14,7 +15,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** Local preview only. Opens a share composer; never sends automatically. */
-class PreviewExport(private val activity: MainActivity) {
+class PreviewExport(private val activity: Activity) {
     private val xlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     private fun email(s: String) = require(s.length <= 254 && Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(s))
     private fun dir(): File = File(activity.cacheDir, "rv-export/" + UUID.randomUUID()).apply { check(mkdirs()) }
