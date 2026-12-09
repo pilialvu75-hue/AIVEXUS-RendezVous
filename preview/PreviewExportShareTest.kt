@@ -11,6 +11,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import java.util.zip.ZipInputStream
 
 /** Native bridge and FileProvider coverage. Android Sharesheet rendering is a separate device test. */
@@ -29,7 +30,9 @@ class PreviewExportShareTest {
 
     private fun takeShare(): Intent {
         shadowOf(Looper.getMainLooper()).idle()
-        val chooser = requireNotNull(shadowOf(activity).nextStartedActivity)
+        val chooser = checkNotNull(shadowOf(activity).nextStartedActivity) {
+            "No chooser started: " + (ShadowToast.getTextOfLatestToast() ?: "no bridge error")
+        }
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         val target = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
         assertEquals(Intent.ACTION_SEND, target.action)
