@@ -2,7 +2,9 @@ package com.aivexus.rendezvous
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Looper
+import androidx.core.content.FileProvider
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +27,14 @@ class PreviewExportShareTest {
     @Before
     fun createActivity() {
         activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        // Robolectric recreates the app data directory per test while reusing AndroidX's
+        // process-static authority cache. Attach the real manifest provider for this
+        // fresh runtime, as Android does once when the app process starts.
+        val authority = activity.packageName + ".fileprovider"
+        val providerInfo = requireNotNull(activity.packageManager.resolveContentProvider(
+            authority, PackageManager.GET_META_DATA,
+        ))
+        FileProvider().attachInfo(activity.applicationContext, providerInfo)
         bridge = PreviewExport(activity)
     }
 
