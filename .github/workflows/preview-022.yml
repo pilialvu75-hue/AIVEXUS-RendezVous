@@ -3,11 +3,13 @@ on:
   push:
     branches: [main]
     paths: ['preview/**', '.github/workflows/preview-022.yml']
+  pull_request:
+    paths: ['preview/**', '.github/workflows/preview-022.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: rendezvous-preview-022
+  group: rendezvous-preview-022-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -30,6 +32,7 @@ jobs:
           printf '%s  %s\n' '3915049d2094e46eae5434ef8e0cb784c2f738897eb02511f11351d663da8843' "$archive" | sha256sum -c -
           unzip -q "$archive" -d pilot
           node --check preview/rv022.js
+          if [ -f preview/test_share.mjs ]; then node preview/test_share.mjs; fi
           cp preview/rv022.js pilot/overlay/android/app/src/main/assets/
           cp preview/PreviewExport.kt pilot/overlay/android/app/src/main/kotlin/com/aivexus/rendezvous/
           python3 - <<'PY'
@@ -87,6 +90,7 @@ jobs:
           grep -F "versionName='0.2.2'" badging.txt
           sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: rendezvous-0.2.2-isolated-preview
           path: out/
