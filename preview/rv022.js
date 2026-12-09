@@ -70,14 +70,18 @@
   function address(){const a=clean(db.exportEmail);if(!emailOK(a)){toast('Configurez une adresse e-mail dans Réglages.');return null}return a}
   function exportAgenda(mode='email'){
     if(role!=='admin')return;
-    const a=address();if(!a)return;
+    const to=mode==='email'?address():'';
+    if(to===null)return;
     if(!window.RVExport)return toast('Partage Android indisponible.');
-    if(confirm('Préparer le fichier Excel de tous les rendez-vous fictifs pour '+a+' ?'))window.RVExport.shareExcelMode(JSON.stringify(allRows()),a,mode);
+    const question='Préparer le fichier Excel de tous les rendez-vous fictifs'+(mode==='email'?' pour '+to:' et choisir comment le partager')+' ?';
+    if(confirm(question))window.RVExport.shareExcelMode(JSON.stringify(allRows()),to,mode);
   }
   function sendAppointment(id,mode='email'){
     if(role!=='admin')return;
-    const a=db.appointments.find(x=>x.id===id),to=address();
-    if(!a||!to)return;
+    const a=db.appointments.find(x=>x.id===id);
+    if(!a)return;
+    const to=mode==='email'?address():'';
+    if(to===null)return;
     const docs=db.docs.filter(d=>d.appointment===id);
     const summary=headers.map((h,i)=>h+' : '+row(a)[i]).join('\n');
     if(!window.RVExport)return toast('Partage Android indisponible.');
@@ -148,7 +152,7 @@
   settings=function(){
     oldSettings();
     const box=document.createElement('div');box.className='card';
-    box.innerHTML='<h2>Export et messagerie</h2><label for="rv-mail">Adresse e-mail destinataire</label><input type="email" id="rv-mail" value="'+E(db.exportEmail||'')+'"><p class="muted">Le partage ouvre une application de messagerie : vérifiez le destinataire, puis confirmez l’envoi. Données fictives uniquement.</p><button id="rv-mail-save">Enregistrer</button>';
+    box.innerHTML='<h2>Export et messagerie</h2><label for="rv-mail">Adresse e-mail destinataire</label><input type="email" id="rv-mail" value="'+E(db.exportEmail||'')+'"><p class="muted">L’adresse sert uniquement à l’envoi par e-mail. Pour Partager, choisissez une application et vérifiez le destinataire avant l’envoi. Données fictives uniquement.</p><button id="rv-mail-save">Enregistrer</button>';
     box.querySelector('button').onclick=()=>{const a=clean(box.querySelector('input').value);if(!emailOK(a))return toast('Adresse invalide.');if(update(()=>db.exportEmail=a))toast('Adresse enregistrée.')};
     el.insertBefore(box,el.children[1]||null);
     const diag=document.createElement('section');diag.className='card';

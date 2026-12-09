@@ -20,13 +20,13 @@ class PreviewExport(private val activity: MainActivity) {
     private fun dir(): File = File(activity.cacheDir, "rv-export/" + UUID.randomUUID()).apply { check(mkdirs()) }
     private fun xml(s: String): String = s.filter { it == '\t' || it == '\n' || it == '\r' || it >= ' ' }.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;")
     private fun fail(e: Exception) { activity.runOnUiThread { Toast.makeText(activity, "Partage impossible : " + (e.message ?: "erreur"), Toast.LENGTH_LONG).show() } }
-    private fun share(to: String, subject: String, body: String, files: List<File>, type: String, mode: String = "share") {
+    private fun share(to: String, subject: String, body: String, files: List<File>, type: String, mode: String = "share", legacyPrefill: Boolean = false) {
         val uris = ArrayList<Uri>(files.map { FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", it) })
         activity.runOnUiThread {
             try {
                 val intent = Intent(if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
                     this.type = type
-                    putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+                    if (mode == "email" || legacyPrefill) putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
                     putExtra(Intent.EXTRA_SUBJECT, subject)
                     putExtra(Intent.EXTRA_TEXT, body)
                     if (uris.size == 1) putExtra(Intent.EXTRA_STREAM, uris[0])
@@ -54,7 +54,9 @@ class PreviewExport(private val activity: MainActivity) {
     @JavascriptInterface fun shareExcel(payload: String, to: String) = shareExcelMode(payload,to,"share")
     @JavascriptInterface fun shareExcelMode(payload: String, to: String, mode: String) {
         try {
-            email(to); require(payload.length <= 4000000)
+            require(mode in listOf("email","share"))
+            if (mode == "email") email(to)
+            require(payload.length <= 4000000)
             val rows=JSONArray(payload); require(rows.length() in 1..10001)
             val file=File(dir(),"RendezVous.xlsx")
             ZipOutputStream(file.outputStream()).use { zip ->
@@ -95,13 +97,14 @@ class PreviewExport(private val activity: MainActivity) {
                 val data=Base64.decode(item.getString("data"),Base64.DEFAULT); require(data.size in 1..2097152)
                 val f=File(root,(i+1).toString()+"-"+name); f.writeBytes(data); files.add(f)
             }
-            share(to,"Rendez-vous — démonstration",summary,files,if(files.isEmpty()) "text/plain" else "*/*")
+            share(to,"Rendez-vous — démonstration",summary,files,if(files.isEmpty()) "text/plain" else "*/*", legacyPrefill = true)
         }catch(e:Exception){fail(e)}
     }
 
     @JavascriptInterface fun shareAppointmentBundle(payload: String,to: String,summary: String,appointmentId: String,mode: String){
         try{
-            email(to); require(mode in listOf("email","share"))
+            require(mode in listOf("email","share"))
+            if (mode == "email") email(to)
             require(payload.length <= 24000000 && summary.length <= 4000)
             require(appointmentId.matches(Regex("[A-Za-z0-9_-]{1,100}")))
             val docs=JSONArray(payload); require(docs.length()<=8)
